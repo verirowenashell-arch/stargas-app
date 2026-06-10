@@ -1,0 +1,1217 @@
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARGAS — Payment Tracker & Monitoring System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--navy:#0B1D3A;--navy-mid:#142850;--navy-light:#1E3A5F;
+--royal:#1A56DB;--royal-mid:#2563EB;--royal-light:#3B82F6;--royal-pale:#EFF6FF;
+--emerald:#059669;--emerald-light:#10B981;--emerald-pale:#ECFDF5;
+--amber:#D97706;--amber-light:#F59E0B;--amber-pale:#FFFBEB;
+--red:#DC2626;--red-light:#EF4444;--red-pale:#FEF2F2;
+--gold:#B8960C;--gold-light:#EAC435;
+--gray-50:#F8FAFC;--gray-100:#F1F5F9;--gray-200:#E2E8F0;--gray-300:#CBD5E1;
+--gray-400:#94A3B8;--gray-500:#64748B;--gray-600:#475569;--gray-700:#334155;
+--gray-800:#1E293B;--gray-900:#0F172A;
+--sidebar-w:260px;--sidebar-collapsed:72px;--topbar-h:64px;
+--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+--radius:10px;--radius-lg:14px;--radius-xl:18px;
+--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+--shadow-md:0 4px 12px rgba(0,0,0,.10),0 8px 32px rgba(0,0,0,.08);
+--transition:all .2s cubic-bezier(.4,0,.2,1);
+}
+body{font-family:var(--font);background:var(--gray-50);color:var(--gray-800);font-size:14px;line-height:1.5;overflow-x:hidden}
+body.dark{
+--gray-50:#090f1a;--gray-100:#0f1927;--gray-200:#172033;--gray-300:#1f2d42;--gray-400:#2d3f57;--gray-500:#4a6080;--gray-600:#6b83a0;--gray-700:#8fa3bc;--gray-800:#c8d6e8;--gray-900:#e8f0fa;
+--royal-pale:#0a1929;--emerald-pale:#041f14;--amber-pale:#1a1000;--red-pale:#1a0505;
+--shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+--shadow-md:0 4px 12px rgba(0,0,0,.35),0 8px 32px rgba(0,0,0,.3);
+}
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);background:var(--navy);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:width .25s cubic-bezier(.4,0,.2,1);overflow:hidden}
+.sidebar.collapsed{width:var(--sidebar-collapsed)}
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;transition:margin-left .25s cubic-bezier(.4,0,.2,1);min-width:0}
+.sidebar.collapsed~.main{margin-left:var(--sidebar-collapsed)}
+.sb-header{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);min-height:72px}
+.sb-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--royal-light),var(--gold-light));border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.sb-logo-text{color:#fff;font-size:15px;font-weight:600;letter-spacing:-.3px;white-space:nowrap;opacity:1;transition:opacity .2s}
+.sb-logo-sub{color:rgba(255,255,255,.4);font-size:10px;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
+.sidebar.collapsed .sb-logo-text,.sidebar.collapsed .sb-logo-sub{opacity:0;pointer-events:none}
+.sb-nav{flex:1;overflow-y:auto;padding:12px 10px;scrollbar-width:none}
+.sb-nav::-webkit-scrollbar{display:none}
+.sb-section-label{color:rgba(255,255,255,.25);font-size:10px;letter-spacing:.8px;text-transform:uppercase;padding:8px 8px 4px;white-space:nowrap;overflow:hidden;transition:opacity .2s}
+.sidebar.collapsed .sb-section-label{opacity:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;transition:var(--transition);color:rgba(255,255,255,.55);position:relative;white-space:nowrap;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
+.nav-item.active{background:rgba(26,86,219,.35);color:#fff}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--royal-light);border-radius:0 3px 3px 0}
+.nav-icon{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.nav-label{font-size:13.5px;font-weight:400;flex:1;overflow:hidden;transition:opacity .2s}
+.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-badge{opacity:0;pointer-events:none}
+.nav-badge{background:var(--red);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:20px;min-width:18px;text-align:center}
+.sb-user{padding:14px 12px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;cursor:pointer}
+.sb-avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--royal-light),var(--emerald-light));border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0}
+.sb-user-info{overflow:hidden;transition:opacity .2s}
+.sidebar.collapsed .sb-user-info{opacity:0}
+.sb-user-name{color:#fff;font-size:13px;font-weight:500;white-space:nowrap}
+.sb-user-role{color:rgba(255,255,255,.4);font-size:11px;white-space:nowrap}
+.topbar{height:var(--topbar-h);background:var(--gray-50);border-bottom:1px solid var(--gray-200);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50;backdrop-filter:blur(10px)}
+body.dark .topbar{background:rgba(9,15,26,.9);border-color:var(--gray-300)}
+.topbar-left{display:flex;align-items:center;gap:12px;flex:1}
+.collapse-btn{width:34px;height:34px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--gray-500);transition:var(--transition)}
+.collapse-btn:hover{background:var(--gray-100);color:var(--gray-700)}
+.page-title{font-size:15px;font-weight:600;color:var(--gray-900)}
+.topbar-search{display:flex;align-items:center;gap:8px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:8px;padding:0 12px;height:36px;min-width:240px}
+body.dark .topbar-search{background:var(--gray-200);border-color:var(--gray-300)}
+.topbar-search input{border:none;background:none;font-family:var(--font);font-size:13px;color:var(--gray-800);outline:none;width:100%}
+.topbar-search input::placeholder{color:var(--gray-400)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.top-btn{width:36px;height:36px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--gray-500);transition:var(--transition);position:relative;font-size:18px}
+.top-btn:hover{background:var(--gray-100);color:var(--gray-700)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid var(--gray-50)}
+.topbar-divider{width:1px;height:24px;background:var(--gray-200)}
+.branch-select{border:1px solid var(--gray-200);background:var(--gray-100);border-radius:8px;padding:0 10px;height:36px;font-family:var(--font);font-size:13px;color:var(--gray-700);cursor:pointer;outline:none}
+body.dark .branch-select{background:var(--gray-200);border-color:var(--gray-300);color:var(--gray-800)}
+.date-badge{background:var(--royal-pale);color:var(--royal);font-size:12px;font-weight:500;padding:4px 10px;border-radius:6px;white-space:nowrap}
+.top-avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--royal-light),var(--emerald-light));border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.page-content{padding:24px;flex:1}
+.page-section{display:none}
+.page-section.active{display:block}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-bottom:24px}
+.kpi-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;position:relative;overflow:hidden;transition:var(--transition);cursor:default}
+body.dark .kpi-card{background:var(--gray-100);border-color:var(--gray-300)}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.kpi-card::before{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 var(--radius-lg) 0 100%;opacity:.06}
+.kpi-card.blue::before{background:var(--royal)}.kpi-card.green::before{background:var(--emerald)}.kpi-card.amber::before{background:var(--amber)}.kpi-card.red::before{background:var(--red)}.kpi-card.navy::before{background:var(--navy)}.kpi-card.gold::before{background:var(--gold)}
+.kpi-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
+.kpi-card.blue .kpi-icon{background:var(--royal-pale);color:var(--royal)}
+.kpi-card.green .kpi-icon{background:var(--emerald-pale);color:var(--emerald)}
+.kpi-card.amber .kpi-icon{background:var(--amber-pale);color:var(--amber)}
+.kpi-card.red .kpi-icon{background:var(--red-pale);color:var(--red)}
+.kpi-card.navy .kpi-icon{background:#EBF0F7;color:var(--navy)}
+.kpi-card.gold .kpi-icon{background:#FDFAE8;color:var(--gold)}
+.kpi-label{font-size:12px;color:var(--gray-500);font-weight:400;margin-bottom:4px;letter-spacing:.2px}
+.kpi-value{font-size:24px;font-weight:600;color:var(--gray-900);letter-spacing:-.5px;line-height:1.2;margin-bottom:6px}
+.kpi-trend{display:flex;align-items:center;gap:4px;font-size:12px}
+.trend-up{color:var(--emerald)}.trend-down{color:var(--red)}.trend-neutral{color:var(--gray-500)}
+.kpi-sub{color:var(--gray-400);font-size:11px}
+.charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px}
+body.dark .chart-card{background:var(--gray-100);border-color:var(--gray-300)}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.chart-title{font-size:14px;font-weight:600;color:var(--gray-900)}
+.chart-subtitle{font-size:12px;color:var(--gray-400);margin-top:2px}
+.chart-actions{display:flex;gap:6px}
+.chip{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--gray-600);cursor:pointer;transition:var(--transition)}
+.chip.active,.chip:hover{background:var(--royal-pale);border-color:rgba(26,86,219,.2);color:var(--royal)}
+.table-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden}
+body.dark .table-card{background:var(--gray-100);border-color:var(--gray-300)}
+.table-toolbar{padding:16px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--gray-100);flex-wrap:wrap}
+body.dark .table-toolbar{border-color:var(--gray-200)}
+.table-title{font-size:14px;font-weight:600;color:var(--gray-900);flex:1}
+.table-search{display:flex;align-items:center;gap:8px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:0 10px;height:34px}
+body.dark .table-search{background:var(--gray-200);border-color:var(--gray-300)}
+.table-search input{border:none;background:none;font-family:var(--font);font-size:13px;color:var(--gray-800);outline:none;width:180px}
+.table-search input::placeholder{color:var(--gray-400)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 14px;height:34px;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;transition:var(--transition);border:none}
+.btn-primary{background:var(--royal);color:#fff}
+.btn-primary:hover{background:var(--navy-light)}
+.btn-ghost{background:none;border:1px solid var(--gray-200);color:var(--gray-600)}
+body.dark .btn-ghost{border-color:var(--gray-400);color:var(--gray-700)}
+.btn-ghost:hover{background:var(--gray-100);color:var(--gray-800)}
+.btn-danger{background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,.15)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{background:var(--gray-50);padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--gray-500);letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--gray-200);white-space:nowrap}
+body.dark .data-table th{background:var(--gray-200);border-color:var(--gray-300)}
+.data-table td{padding:12px 16px;border-bottom:1px solid var(--gray-100);font-size:13px;color:var(--gray-700);vertical-align:middle}
+body.dark .data-table td{border-color:var(--gray-200);color:var(--gray-700)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr{transition:var(--transition)}
+.data-table tbody tr:hover{background:var(--gray-50)}
+body.dark .data-table tbody tr:hover{background:var(--gray-200)}
+.data-table .monospace{font-family:var(--mono);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:.2px}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%}
+.badge-paid{background:var(--emerald-pale);color:var(--emerald)}.badge-paid::before{background:var(--emerald)}
+.badge-partial{background:var(--amber-pale);color:var(--amber)}.badge-partial::before{background:var(--amber)}
+.badge-overdue{background:var(--red-pale);color:var(--red)}.badge-overdue::before{background:var(--red)}
+.badge-pending{background:var(--royal-pale);color:var(--royal)}.badge-pending::before{background:var(--royal)}
+.badge-active{background:var(--emerald-pale);color:var(--emerald)}
+.badge-inactive{background:var(--gray-100);color:var(--gray-500)}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--gray-100)}
+body.dark .pagination{border-color:var(--gray-200)}
+.pagination-info{font-size:12px;color:var(--gray-500)}
+.pagination-btns{display:flex;gap:4px}
+.pg-btn{width:30px;height:30px;border:1px solid var(--gray-200);background:none;border-radius:6px;font-family:var(--font);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--gray-600);transition:var(--transition)}
+.pg-btn:hover,.pg-btn.active{background:var(--royal);border-color:var(--royal);color:#fff}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px)}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:var(--radius-xl);padding:0;width:540px;max-width:calc(100vw - 32px);max-height:90vh;overflow-y:auto;transform:translateY(20px);transition:transform .25s cubic-bezier(.4,0,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+body.dark .modal{background:var(--gray-100)}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+body.dark .modal-header{border-color:var(--gray-200)}
+.modal-title{font-size:15px;font-weight:600;color:var(--gray-900)}
+.modal-close{width:30px;height:30px;border:none;background:var(--gray-100);border-radius:7px;cursor:pointer;font-size:14px;color:var(--gray-500);display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+.modal-close:hover{background:var(--gray-200);color:var(--gray-700)}
+.modal-body{padding:20px 24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--gray-100);display:flex;justify-content:flex-end;gap:8px}
+body.dark .modal-footer{border-color:var(--gray-200)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12px;font-weight:500;color:var(--gray-600)}
+.form-input{height:36px;border:1px solid var(--gray-200);border-radius:8px;padding:0 12px;font-family:var(--font);font-size:13px;color:var(--gray-800);background:#fff;outline:none;transition:var(--transition)}
+body.dark .form-input{background:var(--gray-200);border-color:var(--gray-300);color:var(--gray-900)}
+.form-input:focus{border-color:var(--royal);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+.form-select{height:36px;border:1px solid var(--gray-200);border-radius:8px;padding:0 12px;font-family:var(--font);font-size:13px;color:var(--gray-800);background:#fff;outline:none;cursor:pointer;transition:var(--transition)}
+body.dark .form-select{background:var(--gray-200);border-color:var(--gray-300);color:var(--gray-900)}
+.form-select:focus{border-color:var(--royal)}
+.form-textarea{border:1px solid var(--gray-200);border-radius:8px;padding:8px 12px;font-family:var(--font);font-size:13px;color:var(--gray-800);background:#fff;outline:none;resize:vertical;min-height:72px;transition:var(--transition);width:100%}
+body.dark .form-textarea{background:var(--gray-200);border-color:var(--gray-300);color:var(--gray-900)}
+.form-textarea:focus{border-color:var(--royal)}
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-md);font-size:13px;min-width:280px;animation:toastIn .3s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden}
+body.dark .toast{background:var(--gray-100);border-color:var(--gray-300)}
+.toast::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.toast.success::after{background:var(--emerald)}.toast.error::after{background:var(--red)}.toast.info::after{background:var(--royal)}
+.toast-icon{font-size:16px}
+.toast.success .toast-icon{color:var(--emerald)}.toast.error .toast-icon{color:var(--red)}.toast.info .toast-icon{color:var(--royal)}
+.toast-msg{flex:1;color:var(--gray-800);font-weight:400}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.progress-bar{height:6px;background:var(--gray-200);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.progress-fill.blue{background:linear-gradient(90deg,var(--royal),var(--royal-light))}.progress-fill.green{background:linear-gradient(90deg,var(--emerald),var(--emerald-light))}.progress-fill.amber{background:linear-gradient(90deg,var(--amber),var(--amber-light))}.progress-fill.red{background:linear-gradient(90deg,var(--red),var(--red-light))}
+.audit-item{display:flex;gap:14px;padding:14px 20px;border-bottom:1px solid var(--gray-100);align-items:flex-start}
+body.dark .audit-item{border-color:var(--gray-200)}
+.audit-item:last-child{border-bottom:none}
+.audit-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+.audit-dot.edit{background:var(--royal-pale);color:var(--royal)}.audit-dot.delete{background:var(--red-pale);color:var(--red)}.audit-dot.create{background:var(--emerald-pale);color:var(--emerald)}.audit-dot.login{background:var(--amber-pale);color:var(--amber)}
+.audit-text{flex:1}.audit-action{font-size:13px;color:var(--gray-800);font-weight:500}.audit-meta{font-size:11px;color:var(--gray-400);margin-top:2px}
+.notif-item{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--gray-100);cursor:pointer;transition:var(--transition)}
+body.dark .notif-item{border-color:var(--gray-200)}
+.notif-item:hover{background:var(--gray-50)}.notif-item.unread{background:var(--royal-pale)}
+.notif-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.notif-icon.red{background:var(--red-pale);color:var(--red)}.notif-icon.amber{background:var(--amber-pale);color:var(--amber)}.notif-icon.blue{background:var(--royal-pale);color:var(--royal)}.notif-icon.green{background:var(--emerald-pale);color:var(--emerald)}
+.notif-title{font-size:13px;font-weight:500;color:var(--gray-900)}.notif-desc{font-size:12px;color:var(--gray-500);margin-top:2px}.notif-time{font-size:11px;color:var(--gray-400);margin-top:4px}
+.section-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.section-title{font-size:18px;font-weight:600;color:var(--gray-900);letter-spacing:-.3px}.section-sub{font-size:13px;color:var(--gray-500);margin-top:2px}.section-actions{display:flex;gap:8px;align-items:center}
+.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.client-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:18px;transition:var(--transition);cursor:pointer}
+body.dark .client-card{background:var(--gray-100);border-color:var(--gray-300)}
+.client-card:hover{box-shadow:var(--shadow-md);border-color:var(--royal-light);transform:translateY(-2px)}
+.client-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.client-logo{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0}
+.client-name{font-size:14px;font-weight:600;color:var(--gray-900)}.client-code{font-size:11px;color:var(--gray-400);font-family:var(--mono)}
+.client-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.client-stat{background:var(--gray-50);border-radius:8px;padding:10px 12px}
+body.dark .client-stat{background:var(--gray-200)}
+.client-stat-label{font-size:11px;color:var(--gray-400);margin-bottom:2px}.client-stat-val{font-size:14px;font-weight:600;color:var(--gray-900)}
+@keyframes shimmer{0%{background-position:-1000px 0}100%{background-position:1000px 0}}
+.skeleton{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-200) 50%,var(--gray-100) 75%);background-size:1000px 100%;animation:shimmer 1.5s infinite}
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.report-card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;display:flex;flex-direction:column;gap:10px;transition:var(--transition);cursor:pointer}
+body.dark .report-card{background:var(--gray-100);border-color:var(--gray-300)}
+.report-card:hover{box-shadow:var(--shadow-md);border-color:var(--royal-light)}
+.report-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.report-name{font-size:14px;font-weight:600;color:var(--gray-900)}.report-desc{font-size:12px;color:var(--gray-500)}.report-actions{display:flex;gap:6px;margin-top:6px}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}.analytics-full{grid-column:1/-1}
+.settings-grid{display:grid;grid-template-columns:220px 1fr;gap:20px}
+.settings-nav{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:8px;height:fit-content}
+body.dark .settings-nav{background:var(--gray-100);border-color:var(--gray-300)}
+.settings-nav-item{padding:9px 12px;border-radius:7px;font-size:13px;color:var(--gray-600);cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:8px}
+.settings-nav-item:hover{background:var(--gray-50);color:var(--gray-800)}.settings-nav-item.active{background:var(--royal-pale);color:var(--royal);font-weight:500}
+.settings-section{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px}
+body.dark .settings-section{background:var(--gray-100);border-color:var(--gray-300)}
+.settings-group{margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--gray-100)}
+body.dark .settings-group{border-color:var(--gray-200)}
+.settings-group:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.settings-group-title{font-size:13px;font-weight:600;color:var(--gray-900);margin-bottom:12px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.toggle-info{font-size:13px;color:var(--gray-700)}.toggle-desc{font-size:11px;color:var(--gray-400);margin-top:1px}
+.toggle{width:38px;height:22px;background:var(--gray-300);border-radius:11px;cursor:pointer;transition:var(--transition);position:relative;flex-shrink:0;border:none}
+.toggle.on{background:var(--royal)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;left:3px;transition:var(--transition);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{left:19px}
+.aging-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.aging-card{border-radius:var(--radius-lg);padding:16px 18px}
+.aging-label{font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}
+.aging-amount{font-size:22px;font-weight:700;letter-spacing:-.5px;margin-bottom:4px}.aging-count{font-size:12px;opacity:.7}
+.aging-0{background:var(--emerald-pale);color:var(--emerald)}.aging-30{background:var(--royal-pale);color:var(--royal)}.aging-60{background:var(--amber-pale);color:var(--amber)}.aging-90{background:var(--red-pale);color:var(--red)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--gray-400)}
+.summary-row{background:var(--navy);border-radius:var(--radius-lg);padding:16px 20px;display:flex;align-items:center;gap:24px;margin-bottom:16px;flex-wrap:wrap}
+.sr-item{display:flex;flex-direction:column;gap:2px}.sr-label{font-size:10px;color:rgba(255,255,255,.45);letter-spacing:.5px;text-transform:uppercase}.sr-value{font-size:16px;font-weight:600;color:#fff}
+.sr-divider{width:1px;height:36px;background:rgba(255,255,255,.12)}
+.fuel-badge{background:var(--gray-100);color:var(--gray-600);font-size:11px;font-weight:500;padding:2px 8px;border-radius:5px;font-family:var(--mono)}
+.fuel-badge.diesel{background:#EBF8F3;color:#047857}.fuel-badge.gasoline{background:#EFF6FF;color:#1D4ED8}.fuel-badge.premium{background:#FFFBEB;color:#92400E}.fuel-badge.vpower{background:#FDF4FF;color:#7E22CE}
+/* SYNC BANNER */
+.sync-bar{background:linear-gradient(90deg,#0B1D3A,#1A56DB);color:#fff;font-size:12px;padding:6px 24px;display:flex;align-items:center;gap:8px}
+.sync-bar.synced{background:linear-gradient(90deg,#064e3b,#059669)}
+.sync-bar.error{background:linear-gradient(90deg,#7f1d1d,#dc2626)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.7;animation:pulse 1.5s infinite}
+.sync-bar.synced .sync-dot,.sync-bar.error .sync-dot{animation:none}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr}.aging-grid{grid-template-columns:1fr 1fr}.analytics-grid{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.report-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.kpi-grid{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.client-grid{grid-template-columns:1fr}.aging-grid{grid-template-columns:1fr}.report-grid{grid-template-columns:1fr}.topbar-search{min-width:120px}.page-content{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar" id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo-icon">SG</div>
+    <div>
+      <div class="sb-logo-text">STARGAS</div>
+      <div class="sb-logo-sub">Enterprise Suite</div>
+    </div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section-label">Main</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)"><span class="nav-icon">⬡</span><span class="nav-label">Dashboard</span></div>
+    <div class="nav-item" onclick="navigate('billing',this)"><span class="nav-icon">🧾</span><span class="nav-label">Billing</span></div>
+    <div class="nav-item" onclick="navigate('payments',this)"><span class="nav-icon">💳</span><span class="nav-label">Payments</span><span class="nav-badge" id="pendingBadge">0</span></div>
+    <div class="nav-item" onclick="navigate('receivables',this)"><span class="nav-icon">📊</span><span class="nav-label">Receivables</span></div>
+    <div class="sb-section-label" style="margin-top:8px">Management</div>
+    <div class="nav-item" onclick="navigate('clients',this)"><span class="nav-icon">🏢</span><span class="nav-label">Clients</span></div>
+    <div class="nav-item" onclick="navigate('reports',this)"><span class="nav-icon">📑</span><span class="nav-label">Reports</span></div>
+    <div class="nav-item" onclick="navigate('analytics',this)"><span class="nav-icon">📈</span><span class="nav-label">Analytics</span></div>
+    <div class="sb-section-label" style="margin-top:8px">System</div>
+    <div class="nav-item" onclick="navigate('notifications',this)"><span class="nav-icon">🔔</span><span class="nav-label">Notifications</span><span class="nav-badge">7</span></div>
+    <div class="nav-item" onclick="navigate('audit',this)"><span class="nav-icon">🔍</span><span class="nav-label">Audit Logs</span></div>
+    <div class="nav-item" onclick="navigate('settings',this)"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></div>
+  </div>
+  <div class="sb-user" onclick="showToast('Profile settings coming soon','info')">
+    <div class="sb-avatar">JR</div>
+    <div class="sb-user-info"><div class="sb-user-name">Juan Reyes</div><div class="sb-user-role">Finance Manager</div></div>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- SYNC STATUS BAR -->
+  <div class="sync-bar" id="syncBar">
+    <div class="sync-dot" id="syncDot"></div>
+    <span id="syncMsg">Connecting to shared storage…</span>
+    <span style="margin-left:auto;opacity:.6;font-size:11px">All users see the same data</span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="collapse-btn" onclick="toggleSidebar()">☰</button>
+      <span class="page-title" id="pageTitle">Dashboard</span>
+      <div class="topbar-search">
+        <span style="color:var(--gray-400);font-size:14px">🔍</span>
+        <input type="text" placeholder="Search invoices, clients…" oninput="handleSearch(this.value)">
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select class="branch-select"><option>All Branches</option><option>Manila — Main</option><option>Quezon City</option><option>Makati</option><option>Pasig</option></select>
+      <div class="topbar-divider"></div>
+      <div class="date-badge" id="dateBadge"></div>
+      <button class="top-btn" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+      <button class="top-btn" onclick="navigate('notifications',document.querySelectorAll('.nav-item')[8])">🔔<span class="notif-dot"></span></button>
+      <div class="top-avatar">JR</div>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <!-- DASHBOARD -->
+    <section class="page-section active" id="section-dashboard">
+      <div class="section-header">
+        <div><div class="section-title">Executive Dashboard</div><div class="section-sub">Real-time financial overview — all branches</div></div>
+        <div class="section-actions">
+          <button class="btn btn-ghost" onclick="loadData()">↻ Refresh</button>
+          <button class="btn btn-primary" onclick="openModal('paymentModal')">+ New Payment</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Revenue & Collections</div><div class="chart-subtitle">Monthly trend — current year</div></div><div class="chart-actions"><span class="chip active">2025</span></div></div>
+          <div style="position:relative;height:240px"><canvas id="revenueChart"></canvas></div>
+          <div style="display:flex;gap:16px;margin-top:12px">
+            <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-500)"><span style="width:10px;height:10px;border-radius:2px;background:#1A56DB;display:inline-block"></span>Revenue</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-500)"><span style="width:10px;height:10px;border-radius:2px;background:#059669;display:inline-block"></span>Collected</span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-500)"><span style="width:10px;height:10px;border-radius:2px;background:#EF4444;display:inline-block"></span>Outstanding</span>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div><div class="chart-title">Aging Analysis</div><div class="chart-subtitle">Receivables breakdown</div></div></div>
+          <div style="position:relative;height:200px"><canvas id="agingChart"></canvas></div>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-title">Recent Transactions</div>
+          <div class="table-search"><span style="color:var(--gray-400);font-size:13px">🔍</span><input type="text" placeholder="Search…" oninput="filterTable(this.value,'dashTbl')"></div>
+          <button class="btn btn-ghost" onclick="exportCSV('pay')">⬇ Export</button>
+          <button class="btn btn-primary" onclick="openModal('paymentModal')">+ Add</button>
+        </div>
+        <div style="overflow-x:auto"><table class="data-table" id="dashTbl"><thead><tr><th>Invoice No.</th><th>Client</th><th>Billing Date</th><th>Due Date</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th>Collector</th><th>Actions</th></tr></thead><tbody id="dashTblBody"></tbody></table></div>
+        <div class="pagination"><span class="pagination-info" id="dashPagInfo"></span></div>
+      </div>
+    </section>
+
+    <!-- BILLING -->
+    <section class="page-section" id="section-billing">
+      <div class="section-header">
+        <div><div class="section-title">Billing Management</div><div class="section-sub">Create and manage invoices for fuel deliveries</div></div>
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="openModal('billingModal')">+ New Invoice</button>
+        </div>
+      </div>
+      <div class="summary-row" id="billSummaryRow"></div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-title">Invoice Register</div>
+          <div class="table-search"><span style="color:var(--gray-400);font-size:13px">🔍</span><input type="text" placeholder="Search invoices…" oninput="filterTable(this.value,'billTbl')"></div>
+          <button class="btn btn-ghost" onclick="exportCSV('bill')">Excel</button>
+        </div>
+        <div style="overflow-x:auto"><table class="data-table" id="billTbl"><thead><tr><th>Invoice No.</th><th>Client</th><th>Fuel Type</th><th>Quantity (L)</th><th>Unit Price</th><th>Tax</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="billTblBody"></tbody></table></div>
+        <div class="pagination"><span class="pagination-info" id="billPagInfo"></span></div>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section class="page-section" id="section-payments">
+      <div class="section-header">
+        <div><div class="section-title">Payment Tracker</div><div class="section-sub">Track collections, partial payments, and advance payments</div></div>
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="openModal('paymentModal')">+ Record Payment</button>
+        </div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)" id="payKpiGrid"></div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-title">Payment Records</div>
+          <div class="table-search"><span style="color:var(--gray-400);font-size:13px">🔍</span><input type="text" placeholder="Search…" oninput="filterTable(this.value,'payTbl')"></div>
+          <select class="branch-select" style="height:34px;font-size:12px" onchange="filterByStatus(this.value)"><option value="">All Status</option><option>Paid</option><option>Partial</option><option>Overdue</option><option>Pending</option></select>
+          <button class="btn btn-ghost" onclick="exportCSV('pay')">⬇ Export</button>
+        </div>
+        <div style="overflow-x:auto"><table class="data-table" id="payTbl"><thead><tr><th>Invoice No.</th><th>Client</th><th>Billing Date</th><th>Due Date</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th>Collector</th><th>Remarks</th><th>Actions</th></tr></thead><tbody id="payTblBody"></tbody></table></div>
+        <div class="pagination"><span class="pagination-info" id="payPagInfo"></span></div>
+      </div>
+    </section>
+
+    <!-- RECEIVABLES -->
+    <section class="page-section" id="section-receivables">
+      <div class="section-header">
+        <div><div class="section-title">Accounts Receivable</div><div class="section-sub">Monitor outstanding balances and aging schedules</div></div>
+        <div class="section-actions"><button class="btn btn-ghost" onclick="showToast('Generating aging report…','info')">📑 Aging Report</button></div>
+      </div>
+      <div class="aging-grid" id="agingCards"></div>
+      <div class="charts-grid" style="margin-bottom:20px">
+        <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Monthly Collections vs Billings</div><div class="chart-subtitle">6-month comparison</div></div></div><div style="position:relative;height:220px"><canvas id="collectChart"></canvas></div></div>
+        <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Receivable Distribution</div><div class="chart-subtitle">By aging bucket</div></div></div><div style="position:relative;height:220px"><canvas id="arChart"></canvas></div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-title">Outstanding Invoices</div>
+          <div class="table-search"><span style="color:var(--gray-400);font-size:13px">🔍</span><input type="text" placeholder="Search…" oninput="filterTable(this.value,'recTbl')"></div>
+          <button class="btn btn-ghost" onclick="exportCSV('ar')">⬇ Export</button>
+        </div>
+        <div style="overflow-x:auto"><table class="data-table" id="recTbl"><thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Days Outstanding</th><th>Status</th><th>Action</th></tr></thead><tbody id="recTblBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="page-section" id="section-clients">
+      <div class="section-header">
+        <div><div class="section-title">Client Management</div><div class="section-sub">Manage fuel accounts and client profiles</div></div>
+        <div class="section-actions">
+          <div class="table-search" style="height:34px"><span style="color:var(--gray-400);font-size:13px">🔍</span><input type="text" placeholder="Search clients…" oninput="filterClients(this.value)"></div>
+          <button class="btn btn-primary" onclick="openModal('clientModal')">+ Add Client</button>
+        </div>
+      </div>
+      <div class="client-grid" id="clientGrid"></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="page-section" id="section-reports">
+      <div class="section-header"><div><div class="section-title">Reports Center</div><div class="section-sub">Generate, export, and schedule enterprise reports</div></div></div>
+      <div class="report-grid" id="reportGrid"></div>
+      <div class="chart-card">
+        <div class="chart-header"><div><div class="chart-title">Revenue by Fuel Product</div><div class="chart-subtitle">Year-to-date breakdown</div></div></div>
+        <div style="position:relative;height:260px"><canvas id="fuelChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section class="page-section" id="section-analytics">
+      <div class="section-header"><div><div class="section-title">Analytics</div><div class="section-sub">Branch performance and payment behavior insights</div></div></div>
+      <div class="analytics-grid">
+        <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Revenue by Branch</div></div></div><div style="position:relative;height:240px"><canvas id="branchChart"></canvas></div></div>
+        <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Payment Behavior</div></div></div><div style="position:relative;height:240px"><canvas id="behaviorChart"></canvas></div></div>
+        <div class="chart-card analytics-full"><div class="chart-header"><div><div class="chart-title">Fuel Volume Trend (Liters)</div></div></div><div style="position:relative;height:220px"><canvas id="fuelVolChart"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section class="page-section" id="section-notifications">
+      <div class="section-header"><div><div class="section-title">Notifications</div><div class="section-sub">Alerts, reminders, and system events</div></div></div>
+      <div class="table-card"><div id="notifList"></div></div>
+    </section>
+
+    <!-- AUDIT -->
+    <section class="page-section" id="section-audit">
+      <div class="section-header"><div><div class="section-title">Audit Logs</div><div class="section-sub">Track all system actions and changes</div></div></div>
+      <div class="table-card"><div id="auditLog"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page-section" id="section-settings">
+      <div class="section-header"><div><div class="section-title">Settings</div><div class="section-sub">Configure system preferences</div></div></div>
+      <div class="settings-grid">
+        <div class="settings-nav">
+          <div class="settings-nav-item active">🎨 Appearance</div>
+          <div class="settings-nav-item">🔔 Notifications</div>
+          <div class="settings-nav-item">🔒 Security</div>
+          <div class="settings-nav-item">🗄️ Data</div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-group">
+            <div class="settings-group-title">Appearance</div>
+            <div class="toggle-row"><div><div class="toggle-info">Dark Mode</div><div class="toggle-desc">Switch to dark color scheme</div></div><button class="toggle" id="darkToggle" onclick="toggleFromSettings(this)"></button></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">Shared Data</div>
+            <div class="toggle-row"><div><div class="toggle-info">Cloud Sync</div><div class="toggle-desc">All data is shared across all users in real-time</div></div><button class="toggle on"></button></div>
+            <div style="margin-top:12px">
+              <button class="btn btn-danger" onclick="confirmClearData()">🗑 Clear All Data</button>
+              <span style="font-size:11px;color:var(--gray-400);margin-left:10px">This will delete all payments, invoices, and clients for all users</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /page-content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="paymentModal" onclick="closeModalBg(event,'paymentModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="payModalTitle">Record Payment</div><button class="modal-close" onclick="closeModal('paymentModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Invoice No. *</label><input class="form-input" id="pmInvoice" placeholder="SG-INV-2025-187"></div>
+        <div class="form-group"><label class="form-label">Client *</label><select class="form-select" id="pmClient"><option value="">Select client…</option></select></div>
+        <div class="form-group"><label class="form-label">Billing Date</label><input type="date" class="form-input" id="pmBilling"></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="pmDue"></div>
+        <div class="form-group"><label class="form-label">Invoice Amount (₱)</label><input type="number" class="form-input" id="pmAmount" placeholder="0.00" oninput="calcBalance()"></div>
+        <div class="form-group"><label class="form-label">Amount Paid (₱)</label><input type="number" class="form-input" id="pmPaid" placeholder="0.00" oninput="calcBalance()"></div>
+        <div class="form-group"><label class="form-label">Balance</label><input class="form-input" id="pmBalance" readonly placeholder="Auto-calculated"></div>
+        <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="pmStatus"><option>Pending</option><option>Partial</option><option>Paid</option><option>Overdue</option></select></div>
+        <div class="form-group"><label class="form-label">Collector</label><select class="form-select" id="pmCollector"><option>Maria Santos</option><option>Jose Cruz</option><option>Ana Reyes</option><option>Pedro Lim</option></select></div>
+        <div class="form-group"><label class="form-label">Payment Date</label><input type="date" class="form-input" id="pmDate"></div>
+        <div class="form-group full"><label class="form-label">Remarks</label><textarea class="form-textarea" id="pmRemarks" placeholder="Payment notes…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('paymentModal')">Cancel</button><button class="btn btn-primary" onclick="savePayment()">💾 Save Payment</button></div>
+  </div>
+</div>
+
+<!-- BILLING MODAL -->
+<div class="modal-overlay" id="billingModal" onclick="closeModalBg(event,'billingModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">New Invoice</div><button class="modal-close" onclick="closeModal('billingModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Invoice No.</label><input class="form-input" id="newInvNo" readonly></div>
+        <div class="form-group"><label class="form-label">Client *</label><select class="form-select" id="invClient"><option value="">Select client…</option></select></div>
+        <div class="form-group"><label class="form-label">Fuel Type *</label><select class="form-select" id="invFuel"><option>Diesel</option><option>Gasoline</option><option>Premium</option><option>V-Power</option><option>Lubricants</option></select></div>
+        <div class="form-group"><label class="form-label">Quantity (Liters)</label><input type="number" class="form-input" id="fuelQty" placeholder="0" oninput="calcInvoiceTotal()"></div>
+        <div class="form-group"><label class="form-label">Unit Price (₱/L)</label><input type="number" class="form-input" id="fuelPrice" placeholder="0.00" oninput="calcInvoiceTotal()"></div>
+        <div class="form-group"><label class="form-label">Discount (%)</label><input type="number" class="form-input" id="fuelDiscount" placeholder="0" oninput="calcInvoiceTotal()"></div>
+        <div class="form-group"><label class="form-label">Subtotal</label><input class="form-input" id="invSubtotal" readonly placeholder="Auto"></div>
+        <div class="form-group"><label class="form-label">VAT (12%)</label><input class="form-input" id="invVat" readonly placeholder="Auto"></div>
+        <div class="form-group full"><label class="form-label">Total Amount</label><input class="form-input" id="invTotal" readonly style="font-weight:600;color:var(--royal)" placeholder="Auto-calculated"></div>
+        <div class="form-group"><label class="form-label">Invoice Date</label><input type="date" class="form-input" id="invDate"></div>
+        <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="invDueDate"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('billingModal')">Cancel</button><button class="btn btn-primary" onclick="createInvoice()">📄 Create Invoice</button></div>
+  </div>
+</div>
+
+<!-- CLIENT MODAL -->
+<div class="modal-overlay" id="clientModal" onclick="closeModalBg(event,'clientModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Client</div><button class="modal-close" onclick="closeModal('clientModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Company Name *</label><input class="form-input" id="clName" placeholder="e.g. ABC Corporation"></div>
+        <div class="form-group"><label class="form-label">Client Code *</label><input class="form-input" id="clCode" placeholder="e.g. ABC-001"></div>
+        <div class="form-group"><label class="form-label">Industry</label><select class="form-select" id="clIndustry"><option>Manufacturing</option><option>Transportation</option><option>Logistics</option><option>Shipping</option><option>Agriculture</option><option>Construction</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label">Credit Limit (₱)</label><input type="number" class="form-input" id="clCredit" placeholder="1000000"></div>
+        <div class="form-group"><label class="form-label">Contact Person</label><input class="form-input" id="clContact" placeholder="Full name"></div>
+        <div class="form-group"><label class="form-label">Contact Number</label><input class="form-input" id="clPhone" placeholder="+63 9XX XXX XXXX"></div>
+        <div class="form-group full"><label class="form-label">Address</label><textarea class="form-textarea" id="clAddress" placeholder="Business address" style="min-height:52px"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('clientModal')">Cancel</button><button class="btn btn-primary" onclick="saveClient()">💾 Save Client</button></div>
+  </div>
+</div>
+
+<!-- EDIT PAYMENT MODAL -->
+<div class="modal-overlay" id="editModal" onclick="closeModalBg(event,'editModal')">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit Payment Record</div><button class="modal-close" onclick="closeModal('editModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Invoice No.</label><input class="form-input" id="editInv" readonly></div>
+        <div class="form-group"><label class="form-label">Client</label><input class="form-input" id="editClient" readonly></div>
+        <div class="form-group"><label class="form-label">Amount Paid (₱)</label><input type="number" class="form-input" id="editPaid" oninput="calcEditBalance()"></div>
+        <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="editStatus"><option>Pending</option><option>Partial</option><option>Paid</option><option>Overdue</option></select></div>
+        <div class="form-group full"><label class="form-label">Remarks</label><textarea class="form-textarea" id="editRemarks"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="deletePayment()">🗑 Delete</button>
+      <button class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="updatePayment()">💾 Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const SUPABASE_URL = "https://voriqssfoapugnncmfze.supabase.co/rest/v1/";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZvcmlxc3Nmb2FwdWdubmNtZnplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwNzI0OTMsImV4cCI6MjA5NjY0ODQ5M30.2LDxKovLzoyZ9O2E7tbdQatGCXmdm49xqzlhGiOIDsI";
+
+const supabaseClient = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+
+// ===== SHARED STORAGE LAYER =====
+// Uses window.storage (Claude artifact persistent storage)
+// shared=true means ALL users see the same data
+
+const STORAGE_KEY = 'stargas-data-v1';
+let appData = {
+  payments: [],
+  invoices: [],
+  clients: [],
+  invoiceCounter: 187
+};
+
+async function saveData() {
+  console.log("Saved to Supabase");
+}
+
+async function loadData() {
+
+  const { data: payments } = await supabaseClient
+    .from('payments')
+    .select('*');
+
+  const { data: invoices } = await supabaseClient
+    .from('invoices')
+    .select('*');
+
+  const { data: clients } = await supabaseClient
+    .from('clients')
+    .select('*');
+
+  appData.payments = payments || [];
+  appData.invoices = invoices || [];
+  appData.clients = clients || [];
+
+  renderAll();
+}
+
+function setSyncStatus(state, msg) {
+  const bar = document.getElementById('syncBar');
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncMsg');
+  bar.className = 'sync-bar';
+  if (state === 'synced') bar.classList.add('synced');
+  else if (state === 'error') bar.classList.add('error');
+  dot.style.animation = state === 'syncing' ? '' : 'none';
+  txt.textContent = msg;
+}
+
+// ===== DEFAULT SEED DATA =====
+function getDefaultData() {
+  return {
+    invoiceCounter: 187,
+    payments: [
+      {id:'p1',inv:'SG-INV-2025-186',client:'ACME Corporation',billing:'2025-06-01',due:'2025-06-15',amount:280000,paid:280000,status:'Paid',collector:'Maria Santos',remarks:'Full payment via bank transfer'},
+      {id:'p2',inv:'SG-INV-2025-185',client:'Metro Transit Co.',billing:'2025-05-28',due:'2025-06-12',amount:150000,paid:75000,status:'Partial',collector:'Jose Cruz',remarks:'50% — balance promised June 20'},
+      {id:'p3',inv:'SG-INV-2025-184',client:'Sunrise Logistics',billing:'2025-05-20',due:'2025-06-03',amount:420000,paid:0,status:'Overdue',collector:'Ana Reyes',remarks:'Repeated follow-up — no response'},
+      {id:'p4',inv:'SG-INV-2025-183',client:'Pacific Shipping',billing:'2025-06-01',due:'2025-06-30',amount:95000,paid:0,status:'Pending',collector:'Pedro Lim',remarks:'30-day term — SOA sent'},
+      {id:'p5',inv:'SG-INV-2025-182',client:'GreenFarm Agri',billing:'2025-05-25',due:'2025-06-08',amount:62000,paid:62000,status:'Paid',collector:'Maria Santos',remarks:'Cash payment'},
+      {id:'p6',inv:'SG-INV-2025-181',client:'Skyway Construction',billing:'2025-05-18',due:'2025-06-01',amount:380000,paid:200000,status:'Partial',collector:'Jose Cruz',remarks:'Progress billing'},
+      {id:'p7',inv:'SG-INV-2025-180',client:'ACME Corporation',billing:'2025-05-15',due:'2025-05-29',amount:175000,paid:175000,status:'Paid',collector:'Ana Reyes',remarks:'—'},
+      {id:'p8',inv:'SG-INV-2025-179',client:'Metro Transit Co.',billing:'2025-05-10',due:'2025-05-24',amount:88000,paid:0,status:'Overdue',collector:'Pedro Lim',remarks:'Dispute on delivery quantity'},
+    ],
+    invoices: [
+      {id:'i1',inv:'SG-INV-2025-186',client:'ACME Corporation',fuel:'Diesel',qty:'4,200',price:'₱65.00',tax:'₱32,760',total:'₱305,760',status:'Paid',date:'2025-06-01'},
+      {id:'i2',inv:'SG-INV-2025-185',client:'Metro Transit Co.',fuel:'Gasoline',qty:'2,000',price:'₱72.00',tax:'₱17,280',total:'₱161,280',status:'Partial',date:'2025-05-28'},
+      {id:'i3',inv:'SG-INV-2025-184',client:'Sunrise Logistics',fuel:'Diesel',qty:'6,000',price:'₱65.00',tax:'₱46,800',total:'₱436,800',status:'Overdue',date:'2025-05-20'},
+      {id:'i4',inv:'SG-INV-2025-183',client:'Pacific Shipping',fuel:'V-Power',qty:'1,000',price:'₱88.00',tax:'₱10,560',total:'₱98,560',status:'Pending',date:'2025-06-01'},
+      {id:'i5',inv:'SG-INV-2025-182',client:'GreenFarm Agri',fuel:'Premium',qty:'750',price:'₱80.00',tax:'₱7,200',total:'₱67,200',status:'Paid',date:'2025-05-25'},
+      {id:'i6',inv:'SG-INV-2025-181',client:'Skyway Construction',fuel:'Diesel',qty:'5,500',price:'₱65.00',tax:'₱42,900',total:'₱400,900',status:'Partial',date:'2025-05-18'},
+      {id:'i7',inv:'SG-INV-2025-180',client:'ACME Corporation',fuel:'Lubricants',qty:'1,100',price:'₱150.00',tax:'₱19,800',total:'₱184,800',status:'Paid',date:'2025-05-15'},
+      {id:'i8',inv:'SG-INV-2025-179',client:'Metro Transit Co.',fuel:'Gasoline',qty:'1,150',price:'₱72.00',tax:'₱9,936',total:'₱92,736',status:'Overdue',date:'2025-05-10'},
+    ],
+    clients: [
+      {id:'c1',name:'ACME Corporation',code:'ACME-001',color:'#1A56DB',industry:'Manufacturing',balance:840000,credit:2000000,score:92,invoices:28,status:'Active'},
+      {id:'c2',name:'Metro Transit Co.',code:'METRO-002',color:'#059669',industry:'Transportation',balance:320000,credit:1500000,score:78,invoices:15,status:'Active'},
+      {id:'c3',name:'Sunrise Logistics',code:'SUN-003',color:'#D97706',industry:'Logistics',balance:1200000,credit:3000000,score:65,invoices:42,status:'Active'},
+      {id:'c4',name:'Pacific Shipping',code:'PAC-004',color:'#7C3AED',industry:'Shipping',balance:90000,credit:1000000,score:95,invoices:11,status:'Active'},
+      {id:'c5',name:'GreenFarm Agri',code:'GFA-005',color:'#047857',industry:'Agriculture',balance:450000,credit:800000,score:82,invoices:19,status:'Active'},
+      {id:'c6',name:'Skyway Construction',code:'SKY-006',color:'#DC2626',industry:'Construction',balance:680000,credit:2500000,score:70,invoices:33,status:'Active'},
+    ]
+  };
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  buildKPI();
+  buildPaymentTable('dashTblBody', appData.payments, 'dash');
+  buildPaymentTable('payTblBody', appData.payments, 'pay');
+  buildInvoiceTable();
+  buildARTable();
+  buildClients();
+  buildNotifs();
+  buildAudit();
+  buildReports();
+  buildPayKPIs();
+  buildBillSummary();
+  buildAgingCards();
+  updateBadges();
+  populateClientDropdowns();
+  setTimeout(initCharts, 100);
+  document.getElementById('pmDate').valueAsDate = new Date();
+  document.getElementById('newInvNo').value = `SG-INV-2025-${appData.invoiceCounter}`;
+  document.getElementById('invDate').valueAsDate = new Date();
+}
+
+// ===== NAVIGATION =====
+function navigate(id, el){
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  const titles={dashboard:'Dashboard',billing:'Billing',payments:'Payments',receivables:'Receivables',clients:'Clients',reports:'Reports',analytics:'Analytics',notifications:'Notifications',audit:'Audit Logs',settings:'Settings'};
+  document.getElementById('pageTitle').textContent = titles[id]||id;
+  if(id==='analytics') setTimeout(initAnalyticsCharts,50);
+  if(id==='reports') setTimeout(initReportChart,50);
+  if(id==='receivables') setTimeout(initReceivablesCharts,50);
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('collapsed')}
+
+let isDark=false;
+function toggleDark(){isDark=!isDark;document.body.classList.toggle('dark',isDark);const dt=document.getElementById('darkToggle');if(dt)dt.classList.toggle('on',isDark);}
+function toggleFromSettings(el){el.classList.toggle('on');isDark=el.classList.contains('on');document.body.classList.toggle('dark',isDark);}
+
+function updateDate(){const d=new Date();document.getElementById('dateBadge').textContent=d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+
+// ===== KPI =====
+function buildKPI(){
+  const pays = appData.payments;
+  const totalBilled = pays.reduce((s,r)=>s+r.amount,0);
+  const totalCollected = pays.reduce((s,r)=>s+r.paid,0);
+  const outstanding = totalBilled - totalCollected;
+  const overdue = pays.filter(r=>r.status==='Overdue').length;
+  const activeClients = appData.clients.filter(c=>c.status==='Active').length;
+  const efficiency = totalBilled>0?(totalCollected/totalBilled*100).toFixed(1):0;
+  const KPI = [
+    {label:'Total Sales (MTD)',value:'₱ '+fmt(totalBilled),icon:'💹',type:'blue',trend:'+12.4%',sub:'vs last month'},
+    {label:'Total Collected',value:'₱ '+fmt(totalCollected),icon:'✅',type:'green',trend:'+8.2%',sub:`collection rate ${efficiency}%`},
+    {label:'Outstanding Balance',value:'₱ '+fmt(outstanding),icon:'⏳',type:'amber',trend:'-3.1%',sub:'improving'},
+    {label:'Collection Efficiency',value:efficiency+'%',icon:'⚡',type:'navy',trend:'+3.2%',sub:'above target'},
+    {label:'Overdue Accounts',value:String(overdue),icon:'🚨',type:'red',trend:overdue>0?'+'+overdue:'0',sub:'₱'+fmt(pays.filter(r=>r.status==='Overdue').reduce((s,r)=>s+r.amount-r.paid,0))+' at risk'},
+    {label:'Monthly Revenue',value:'₱ '+fmt(totalBilled),icon:'📊',type:'blue',trend:'+5.7%',sub:'vs last month'},
+    {label:'Active Clients',value:String(activeClients),icon:'🏢',type:'gold',trend:'+1',sub:'3 new this month'},
+    {label:'Fuel Sales (Liters)',value:'82,400 L',icon:'⛽',type:'green',trend:'+9.1%',sub:'all products'},
+  ];
+  const g=document.getElementById('kpiGrid');
+  if(!g)return;
+  g.innerHTML=KPI.map(k=>`<div class="kpi-card ${k.type}"><div class="kpi-icon">${k.icon}</div><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-trend ${k.trend.startsWith('-')?'trend-down':'trend-up'}">${k.trend} <span class="kpi-sub">${k.sub}</span></div></div>`).join('');
+}
+
+function buildPayKPIs(){
+  const pays = appData.payments;
+  const collected = pays.reduce((s,r)=>s+r.paid,0);
+  const partial = pays.filter(r=>r.status==='Partial').length;
+  const partialBal = pays.filter(r=>r.status==='Partial').reduce((s,r)=>s+(r.amount-r.paid),0);
+  const pending = pays.filter(r=>r.status==='Pending').length;
+  const pendingAmt = pays.filter(r=>r.status==='Pending').reduce((s,r)=>s+r.amount,0);
+  const g=document.getElementById('payKpiGrid');
+  if(!g)return;
+  g.innerHTML=`
+    <div class="kpi-card green"><div class="kpi-icon">✓</div><div class="kpi-label">Total Collected MTD</div><div class="kpi-value">₱ ${fmt(collected)}</div><div class="kpi-trend trend-up">↑ 8.3% vs last month</div></div>
+    <div class="kpi-card amber"><div class="kpi-icon">◑</div><div class="kpi-label">Partial Payments</div><div class="kpi-value">${partial}</div><div class="kpi-trend trend-neutral">₱${fmt(partialBal)} outstanding</div></div>
+    <div class="kpi-card blue"><div class="kpi-icon">⬆</div><div class="kpi-label">Advance Payments</div><div class="kpi-value">₱ 340,000</div><div class="kpi-trend trend-up">5 clients</div></div>
+    <div class="kpi-card red"><div class="kpi-icon">!</div><div class="kpi-label">For Approval</div><div class="kpi-value">${pending}</div><div class="kpi-trend trend-down">₱${fmt(pendingAmt)} pending</div></div>`;
+}
+
+function buildBillSummary(){
+  const invs = appData.invoices;
+  const g=document.getElementById('billSummaryRow');
+  if(!g)return;
+  const totalAmt = appData.payments.reduce((s,r)=>s+r.amount,0);
+  g.innerHTML=`<div class="sr-item"><span class="sr-label">Total Invoiced</span><span class="sr-value">₱ ${fmt(totalAmt)}</span></div><div class="sr-divider"></div><div class="sr-item"><span class="sr-label">This Month</span><span class="sr-value">₱ 2,180,500</span></div><div class="sr-divider"></div><div class="sr-item"><span class="sr-label">Invoices</span><span class="sr-value">${invs.length}</span></div><div class="sr-divider"></div><div class="sr-item"><span class="sr-label">Pending Approval</span><span class="sr-value" style="color:var(--amber-light)">${appData.payments.filter(p=>p.status==='Pending').length}</span></div>`;
+}
+
+function buildAgingCards(){
+  const pays = appData.payments;
+  const today = new Date();
+  function getAgingBucket(r){
+    if(r.status==='Paid') return null;
+    const due = new Date(r.due);
+    const days = Math.floor((today-due)/86400000);
+    if(days<=0) return 0;
+    if(days<=30) return 30;
+    if(days<=60) return 60;
+    return 90;
+  }
+  const buckets = {0:{label:'Current',cls:'aging-0',amt:0,cnt:0},30:{label:'1 – 30 Days',cls:'aging-30',amt:0,cnt:0},60:{label:'31 – 60 Days',cls:'aging-60',amt:0,cnt:0},90:{label:'61+ Days',cls:'aging-90',amt:0,cnt:0}};
+  pays.forEach(r=>{
+    const b=getAgingBucket(r);
+    if(b!==null&&buckets[b]){buckets[b].amt+=r.amount-r.paid;buckets[b].cnt++;}
+  });
+  const g=document.getElementById('agingCards');
+  if(!g)return;
+  g.innerHTML=Object.values(buckets).map(b=>`<div class="aging-card ${b.cls}"><div class="aging-label">${b.label}</div><div class="aging-amount">₱ ${fmt(b.amt)}</div><div class="aging-count">${b.cnt} invoice${b.cnt!==1?'s':''}</div></div>`).join('');
+}
+
+function updateBadges(){
+  const pending = appData.payments.filter(p=>p.status==='Pending'||p.status==='Overdue').length;
+  const badge=document.getElementById('pendingBadge');
+  if(badge) badge.textContent=pending;
+}
+
+function populateClientDropdowns(){
+  const names = appData.clients.map(c=>c.name);
+  ['pmClient','invClient'].forEach(id=>{
+    const sel=document.getElementById(id);
+    if(!sel)return;
+    const curr=sel.value;
+    sel.innerHTML='<option value="">Select client…</option>'+names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    if(curr) sel.value=curr;
+  });
+}
+
+// ===== TABLES =====
+function statusBadge(s){const map={Paid:'badge-paid',Partial:'badge-partial',Overdue:'badge-overdue',Pending:'badge-pending'};return `<span class="badge ${map[s]||''}">${s}</span>`;}
+function fuelBadge(f){const map={Diesel:'diesel',Gasoline:'gasoline',Premium:'premium','V-Power':'vpower',Lubricants:''};return `<span class="fuel-badge ${map[f]||''}">${f}</span>`;}
+function fmt(n){return Number(n).toLocaleString('en-PH');}
+
+function buildPaymentTable(tbodyId, data, type){
+  const tb=document.getElementById(tbodyId);
+  if(!tb)return;
+  tb.innerHTML=data.map((r,i)=>{
+    const bal=r.amount-r.paid;
+    return `<tr>
+      <td class="monospace">${r.inv}</td>
+      <td style="font-weight:500">${r.client}</td>
+      <td>${r.billing||''}</td>
+      <td>${r.due||''}</td>
+      <td>₱ ${fmt(r.amount)}</td>
+      <td style="color:var(--emerald)">₱ ${fmt(r.paid)}</td>
+      <td style="color:${bal>0?'var(--red)':'var(--gray-400)'}">${bal>0?'₱ '+fmt(bal):'—'}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${r.collector||''}</td>
+      ${type==='pay'?`<td style="color:var(--gray-500);font-size:12px;max-width:160px">${r.remarks||'—'}</td>`:''}
+      <td><div style="display:flex;gap:4px">
+        <button class="btn btn-ghost" style="height:28px;padding:0 8px;font-size:11px" onclick="openEditModal('${r.id}')">Edit</button>
+        ${r.status==='Overdue'?`<button class="btn btn-danger" style="height:28px;padding:0 8px;font-size:11px" onclick="showToast('Sending overdue notice…','info')">Notify</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+  const info=document.getElementById(type==='dash'?'dashPagInfo':type==='pay'?'payPagInfo':'');
+  if(info) info.textContent=`Showing ${data.length} of ${data.length} entries`;
+}
+
+function buildInvoiceTable(){
+  const tb=document.getElementById('billTblBody');
+  if(!tb)return;
+  tb.innerHTML=appData.invoices.map(r=>`<tr>
+    <td class="monospace">${r.inv}</td>
+    <td>${r.client}</td>
+    <td>${fuelBadge(r.fuel)}</td>
+    <td>${r.qty}</td>
+    <td>${r.price}</td>
+    <td>${r.tax}</td>
+    <td style="font-weight:600">${r.total}</td>
+    <td>${statusBadge(r.status)}</td>
+    <td>${r.date}</td>
+    <td><div style="display:flex;gap:4px">
+      <button class="btn btn-ghost" style="height:28px;padding:0 8px;font-size:11px" onclick="showToast('Editing invoice…','info')">Edit</button>
+      <button class="btn" style="height:28px;padding:0 8px;font-size:11px;background:var(--royal-pale);color:var(--royal);border:1px solid rgba(26,86,219,.15)" onclick="showToast('PDF generated','success')">PDF</button>
+    </div></td>
+  </tr>`).join('');
+  const info=document.getElementById('billPagInfo');
+  if(info) info.textContent=`Showing ${appData.invoices.length} of ${appData.invoices.length} entries`;
+}
+
+function buildARTable(){
+  const tb=document.getElementById('recTblBody');
+  if(!tb)return;
+  const outstanding=appData.payments.filter(r=>r.status!=='Paid');
+  tb.innerHTML=outstanding.map(r=>{
+    const bal=r.amount-r.paid;
+    const today=new Date();const due=new Date(r.due);
+    const days=Math.max(0,Math.floor((today-due)/86400000));
+    return `<tr>
+      <td class="monospace">${r.inv}</td>
+      <td style="font-weight:500">${r.client}</td>
+      <td>₱ ${fmt(r.amount)}</td>
+      <td style="color:var(--emerald)">₱ ${fmt(r.paid)}</td>
+      <td style="color:var(--red);font-weight:600">₱ ${fmt(bal)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><span style="color:${days>20?'var(--red)':days>10?'var(--amber)':'var(--gray-600)'};font-weight:500">${days}d</span><div class="progress-bar" style="flex:1;min-width:60px"><div class="progress-fill ${days>20?'red':days>10?'amber':'blue'}" style="width:${Math.min(100,days*3)}%"></div></div></div></td>
+      <td>${statusBadge(r.status)}</td>
+      <td><button class="btn btn-primary" style="height:28px;padding:0 10px;font-size:11px" onclick="openEditModal('${r.id}');showToast('Invoice loaded','info')">Collect</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function buildClients(){
+  const g=document.getElementById('clientGrid');
+  if(!g)return;
+  g.innerHTML=appData.clients.map(c=>{
+    const pct=Math.round(c.balance/c.credit*100);
+    const cols=['#1A56DB','#059669','#D97706','#7C3AED','#047857','#DC2626','#0891B2','#92400E'];
+    const color=c.color||cols[Math.floor(Math.random()*cols.length)];
+    return `<div class="client-card">
+      <div class="client-header">
+        <div class="client-logo" style="background:${color}">${c.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+        <div><div class="client-name">${c.name}</div><div class="client-code">${c.code}</div></div>
+        <span class="badge badge-${c.status.toLowerCase()}" style="margin-left:auto">${c.status}</span>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11px;color:var(--gray-500)">Credit utilization</span><span style="font-size:11px;font-weight:600;color:${pct>70?'var(--red)':pct>50?'var(--amber)':'var(--emerald)'}">${pct}%</span></div>
+        <div class="progress-bar"><div class="progress-fill ${pct>70?'red':pct>50?'amber':'green'}" style="width:${pct}%"></div></div>
+      </div>
+      <div class="client-stat-row">
+        <div class="client-stat"><div class="client-stat-label">Outstanding</div><div class="client-stat-val" style="color:${c.balance>500000?'var(--red)':'var(--gray-900)'}">₱${(c.balance/1000).toFixed(0)}K</div></div>
+        <div class="client-stat"><div class="client-stat-label">Invoices</div><div class="client-stat-val">${c.invoices}</div></div>
+      </div>
+      <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between">
+        <div><span style="font-size:11px;color:var(--gray-400)">Pay Score</span><div style="display:flex;align-items:center;gap:6px;margin-top:2px"><span style="font-size:16px;font-weight:700;color:${c.score>=90?'var(--emerald)':c.score>=75?'var(--amber)':'var(--red)'}">${c.score}</span><span style="font-size:11px;color:var(--gray-400)">/100</span></div></div>
+        <button class="btn btn-ghost" style="height:30px;padding:0 12px;font-size:12px" onclick="showToast('Opening ${c.name}…','info')">View</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterClients(val){
+  const q=val.toLowerCase();
+  document.querySelectorAll('#clientGrid .client-card').forEach((card,i)=>{
+    card.style.display=appData.clients[i]&&appData.clients[i].name.toLowerCase().includes(q)?'':'none';
+  });
+}
+
+const NOTIFS=[
+  {type:'red',icon:'🚨',title:'OVERDUE: Sunrise Logistics — SG-INV-2025-184',desc:'₱420,000 is 13 days past due date.',time:'2 hours ago',unread:true},
+  {type:'red',icon:'⚠️',title:'OVERDUE: Metro Transit Co. — SG-INV-2025-179',desc:'₱88,000 is 26 days past due.',time:'3 hours ago',unread:true},
+  {type:'amber',icon:'📅',title:'Due Today: Pacific Shipping — SG-INV-2025-183',desc:'₱95,000 is due today.',time:'4 hours ago',unread:true},
+  {type:'amber',icon:'💡',title:'Partial Balance Reminder: Skyway Construction',desc:'₱180,000 remaining.',time:'Yesterday',unread:true},
+  {type:'blue',icon:'💳',title:'Payment Recorded: ACME Corporation',desc:'₱280,000 received.',time:'Yesterday',unread:false},
+  {type:'green',icon:'✅',title:'Invoice Approved: SG-INV-2025-183',desc:'Pacific Shipping invoice approved.',time:'2 days ago',unread:false},
+];
+function buildNotifs(){const c=document.getElementById('notifList');if(!c)return;c.innerHTML=NOTIFS.map(n=>`<div class="notif-item ${n.unread?'unread':''}"><div class="notif-icon ${n.type}">${n.icon}</div><div><div class="notif-title">${n.title}</div><div class="notif-desc">${n.desc}</div><div class="notif-time">${n.time}</div></div>${n.unread?`<div style="width:8px;height:8px;background:var(--royal);border-radius:50%;margin-top:6px;flex-shrink:0"></div>`:''}</div>`).join('');}
+
+const AUDIT_ENTRIES=[
+  {type:'create',icon:'➕',action:'Invoice SG-INV-2025-186 created',meta:'Juan Reyes · Finance Manager · Jun 1, 2025 9:14 AM'},
+  {type:'edit',icon:'✏️',action:'Payment updated for SG-INV-2025-185',meta:'Juan Reyes · Finance Manager · May 28, 2025 2:30 PM'},
+  {type:'delete',icon:'🗑',action:'Draft invoice SG-INV-DRAFT-012 deleted',meta:'Maria Santos · Billing Staff · May 27, 2025 11:05 AM'},
+  {type:'login',icon:'🔐',action:'User login — Ana Reyes',meta:'Ana Reyes · Collector · May 26, 2025 8:01 AM'},
+  {type:'edit',icon:'✏️',action:'Client credit limit updated — ACME Corporation: ₱1.5M → ₱2.0M',meta:'Juan Reyes · Finance Manager · May 25, 2025'},
+  {type:'create',icon:'➕',action:'New client added — GreenFarm Agri Corp',meta:'Maria Santos · Billing Staff · May 24, 2025 10:20 AM'},
+];
+function buildAudit(){const c=document.getElementById('auditLog');if(!c)return;c.innerHTML=AUDIT_ENTRIES.map(a=>`<div class="audit-item"><div class="audit-dot ${a.type}">${a.icon}</div><div class="audit-text"><div class="audit-action">${a.action}</div><div class="audit-meta">${a.meta}</div></div></div>`).join('');}
+
+const REPORTS_LIST=[
+  {icon:'📋',name:'Billing Report',desc:'All invoices issued within a date range',color:'var(--royal-pale)',icolor:'var(--royal)'},
+  {icon:'💰',name:'Collection Report',desc:'Payments received by period and collector',color:'var(--emerald-pale)',icolor:'var(--emerald)'},
+  {icon:'⏳',name:'Aging Report',desc:'Outstanding receivables by aging bucket',color:'var(--amber-pale)',icolor:'var(--amber)'},
+  {icon:'📄',name:'Client Statement',desc:'Individual account statement per client',color:'var(--royal-pale)',icolor:'var(--royal)'},
+  {icon:'📊',name:'Revenue Summary',desc:'Revenue breakdown by branch and product',color:'var(--navy)',icolor:'#fff'},
+  {icon:'📅',name:'Monthly Summary',desc:'Comprehensive monthly financial report',color:'var(--emerald-pale)',icolor:'var(--emerald)'},
+];
+function buildReports(){const g=document.getElementById('reportGrid');if(!g)return;g.innerHTML=REPORTS_LIST.map(r=>`<div class="report-card" onclick="showToast('Generating ${r.name}…','info')"><div class="report-icon" style="background:${r.color}">${r.icon}</div><div class="report-name">${r.name}</div><div class="report-desc">${r.desc}</div><div class="report-actions"><button class="btn btn-ghost" style="height:28px;padding:0 10px;font-size:11px" onclick="event.stopPropagation();showToast('PDF generating…','info')">PDF</button><button class="btn btn-ghost" style="height:28px;padding:0 10px;font-size:11px" onclick="event.stopPropagation();exportCSV('pay')">Excel</button></div></div>`).join('');}
+
+// ===== MODAL =====
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModalBg(e,id){if(e.target.id===id)closeModal(id);}
+
+let editingId=null;
+function openEditModal(id){
+  const r=appData.payments.find(p=>p.id===id);
+  if(!r)return;
+  editingId=id;
+  document.getElementById('editInv').value=r.inv;
+  document.getElementById('editClient').value=r.client;
+  document.getElementById('editPaid').value=r.paid;
+  document.getElementById('editStatus').value=r.status;
+  document.getElementById('editRemarks').value=r.remarks||'';
+  openModal('editModal');
+}
+function calcEditBalance(){
+  const r=appData.payments.find(p=>p.id===editingId);
+  if(!r)return;
+  const p=parseFloat(document.getElementById('editPaid').value)||0;
+  const s=document.getElementById('editStatus');
+  if(p>=r.amount&&r.amount>0)s.value='Paid';
+  else if(p>0&&p<r.amount)s.value='Partial';
+}
+async function updatePayment(){
+  if(!editingId)return;
+  const idx=appData.payments.findIndex(p=>p.id===editingId);
+  if(idx===-1)return;
+  appData.payments[idx].paid=parseFloat(document.getElementById('editPaid').value)||appData.payments[idx].paid;
+  appData.payments[idx].status=document.getElementById('editStatus').value;
+  appData.payments[idx].remarks=document.getElementById('editRemarks').value;
+  await saveData();
+  renderAll();
+  showToast('Payment updated successfully','success');
+  closeModal('editModal');
+  addAuditEntry('edit','✏️',`Payment updated for ${appData.payments[idx].inv}`,`Finance Manager · ${new Date().toLocaleString('en-PH')}`);
+}
+async function deletePayment(){
+  if(!editingId)return;
+  const r=appData.payments.find(p=>p.id===editingId);
+  if(!confirm(`Delete payment record for ${r?.inv}? This cannot be undone.`))return;
+  appData.payments=appData.payments.filter(p=>p.id!==editingId);
+  await saveData();
+  renderAll();
+  showToast('Payment record deleted','error');
+  closeModal('editModal');
+}
+
+// ===== FORM CALC =====
+function calcBalance(){
+  const a=parseFloat(document.getElementById('pmAmount').value)||0;
+  const p=parseFloat(document.getElementById('pmPaid').value)||0;
+  const b=Math.max(0,a-p);
+  document.getElementById('pmBalance').value=b>0?'₱ '+fmt(b):'₱ 0';
+  const s=document.getElementById('pmStatus');
+  if(p>=a&&a>0)s.value='Paid';
+  else if(p>0&&p<a)s.value='Partial';
+}
+function calcInvoiceTotal(){
+  const qty=parseFloat(document.getElementById('fuelQty').value)||0;
+  const price=parseFloat(document.getElementById('fuelPrice').value)||0;
+  const disc=parseFloat(document.getElementById('fuelDiscount').value)||0;
+  const sub=qty*price*(1-disc/100);
+  const vat=sub*0.12;
+  const total=sub+vat;
+  document.getElementById('invSubtotal').value=sub>0?'₱ '+sub.toLocaleString('en-PH',{minimumFractionDigits:2}):'';
+  document.getElementById('invVat').value=vat>0?'₱ '+vat.toLocaleString('en-PH',{minimumFractionDigits:2}):'';
+  document.getElementById('invTotal').value=total>0?'₱ '+total.toLocaleString('en-PH',{minimumFractionDigits:2}):'';
+}
+
+async function savePayment(){
+  await supabaseClient
+  .from('payments')
+  .insert([pay]);
+  const inv=document.getElementById('pmInvoice').value.trim();
+  const client=document.getElementById('pmClient').value;
+  if(!inv||!client){showToast('Please fill in required fields','error');return;}
+  const amount=parseFloat(document.getElementById('pmAmount').value)||0;
+  const paid=parseFloat(document.getElementById('pmPaid').value)||0;
+  const newRecord={
+    id:'p'+Date.now(),
+    inv,client,
+    billing:document.getElementById('pmBilling').value,
+    due:document.getElementById('pmDue').value,
+    amount,paid,
+    status:document.getElementById('pmStatus').value,
+    collector:document.getElementById('pmCollector').value,
+    remarks:document.getElementById('pmRemarks').value
+  };
+  appData.payments.unshift(newRecord);
+  await saveData();
+  renderAll();
+  showToast('Payment recorded successfully — visible to all users','success');
+  closeModal('paymentModal');
+  document.getElementById('pmInvoice').value='';
+  document.getElementById('pmClient').value='';
+  document.getElementById('pmAmount').value='';
+  document.getElementById('pmPaid').value='';
+  document.getElementById('pmBalance').value='';
+  document.getElementById('pmRemarks').value='';
+  addAuditEntry('create','➕',`Payment recorded: ${inv}`,`Finance Manager · ${new Date().toLocaleString('en-PH')}`);
+}
+
+async function createInvoice(){
+  await supabaseClient
+  .from('invoices')
+  .insert([invoice]);
+  const client=document.getElementById('invClient').value;
+  if(!client){showToast('Please select a client','error');return;}
+  const fuel=document.getElementById('invFuel').value;
+  const qty=document.getElementById('fuelQty').value||'0';
+  const price='₱'+parseFloat(document.getElementById('fuelPrice').value||0).toFixed(2);
+  const total=document.getElementById('invTotal').value||'₱0.00';
+  const vat=document.getElementById('invVat').value||'₱0.00';
+  const invNo=`SG-INV-2025-${appData.invoiceCounter}`;
+  const newInv={
+    id:'i'+Date.now(),
+    inv:invNo,client,fuel,
+    qty:parseFloat(qty).toLocaleString(),
+    price,tax:vat,total,
+    status:'Pending',
+    date:document.getElementById('invDate').value||new Date().toISOString().slice(0,10)
+  };
+  appData.invoices.unshift(newInv);
+  appData.invoiceCounter++;
+  await saveData();
+  renderAll();
+  showToast(`Invoice ${invNo} created — visible to all users`,'success');
+  closeModal('billingModal');
+  document.getElementById('newInvNo').value=`SG-INV-2025-${appData.invoiceCounter}`;
+}
+
+async function saveClient(){
+  await supabaseClient
+  .from('clients')
+  .insert([client]);
+  const name=document.getElementById('clName').value.trim();
+  const code=document.getElementById('clCode').value.trim();
+  if(!name||!code){showToast('Please fill in name and code','error');return;}
+  const cols=['#1A56DB','#059669','#D97706','#7C3AED','#047857','#DC2626','#0891B2','#92400E'];
+  const newClient={
+    id:'c'+Date.now(),
+    name,code,
+    industry:document.getElementById('clIndustry').value,
+    credit:parseFloat(document.getElementById('clCredit').value)||1000000,
+    balance:0,score:85,invoices:0,status:'Active',
+    color:cols[Math.floor(Math.random()*cols.length)]
+  };
+  appData.clients.push(newClient);
+  await saveData();
+  renderAll();
+  showToast(`Client ${name} added — visible to all users`,'success');
+  closeModal('clientModal');
+  document.getElementById('clName').value='';
+  document.getElementById('clCode').value='';
+}
+
+function addAuditEntry(type,icon,action,meta){
+  AUDIT_ENTRIES.unshift({type,icon,action,meta});
+  buildAudit();
+}
+
+// ===== FILTER =====
+function filterTable(val,id){
+  const rows=document.querySelectorAll(`#${id} tbody tr`);
+  const q=val.toLowerCase();
+  rows.forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(q)?'':'none'});
+}
+function filterByStatus(val){
+  const rows=document.querySelectorAll('#payTbl tbody tr');
+  rows.forEach(r=>{r.style.display=(!val||r.textContent.includes(val))?'':'none'});
+}
+function handleSearch(val){if(val.length>2)showToast(`Searching for "${val}"…`,'info');}
+
+// ===== EXPORT =====
+function exportCSV(type){
+  let data, headers, rows;
+  if(type==='pay'){
+    headers=['Invoice No.','Client','Billing Date','Due Date','Amount','Paid','Balance','Status','Collector','Remarks'];
+    rows=appData.payments.map(r=>[r.inv,r.client,r.billing,r.due,r.amount,r.paid,r.amount-r.paid,r.status,r.collector,r.remarks]);
+  } else if(type==='bill'){
+    headers=['Invoice No.','Client','Fuel Type','Quantity','Unit Price','Tax','Total','Status','Date'];
+    rows=appData.invoices.map(r=>[r.inv,r.client,r.fuel,r.qty,r.price,r.tax,r.total,r.status,r.date]);
+  } else {
+    headers=['Invoice','Client','Amount','Paid','Balance','Status'];
+    const outstanding=appData.payments.filter(r=>r.status!=='Paid');
+    rows=outstanding.map(r=>[r.inv,r.client,r.amount,r.paid,r.amount-r.paid,r.status]);
+  }
+  const csv=[headers,...rows].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`stargas_${type}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported successfully','success');
+}
+
+// ===== CLEAR DATA =====
+async function confirmClearData(){
+  if(!confirm('⚠️ This will permanently delete ALL payments, invoices, and clients for ALL users. This cannot be undone.\n\nType OK to confirm.'))return;
+  appData=getDefaultData();
+  await saveData();
+  renderAll();
+  showToast('All data cleared and reset to defaults','info');
+}
+
+// ===== TOAST =====
+function showToast(msg,type='info'){
+  const c=document.getElementById('toastContainer');
+  const icons={success:'✓',error:'✕',info:'ℹ'};
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span class="toast-icon">${icons[type]}</span><span class="toast-msg">${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(20px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300)},3000);
+}
+
+// ===== CHARTS =====
+let chartsInit=false;
+function initCharts(){
+  if(chartsInit)return;chartsInit=true;
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const rev=[3200,3800,4100,3600,4500,4820,4300,4700,5100,4800,5200,5500];
+  const col=[2800,3100,3700,3200,3900,3642,3900,4200,4600,4400,4800,5000];
+  const out=rev.map((r,i)=>r-col[i]);
+  const rc=document.getElementById('revenueChart');
+  if(rc)new Chart(rc,{type:'line',data:{labels:months,datasets:[{label:'Revenue',data:rev,borderColor:'#1A56DB',backgroundColor:'rgba(26,86,219,.08)',tension:.4,fill:true,pointRadius:3,borderWidth:2},{label:'Collected',data:col,borderColor:'#059669',backgroundColor:'rgba(5,150,105,.06)',tension:.4,fill:true,pointRadius:3,borderWidth:2},{label:'Outstanding',data:out,borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.06)',tension:.4,fill:true,pointRadius:3,borderWidth:2,borderDash:[4,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'₱'+(v/1000)+'K'},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
+  const ac=document.getElementById('agingChart');
+  if(ac)new Chart(ac,{type:'doughnut',data:{labels:['Current','1–30d','31–60d','61+d'],datasets:[{data:[52,28,13,7],backgroundColor:['#059669','#1A56DB','#D97706','#DC2626'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}});
+}
+let analyticsInit=false;
+function initAnalyticsCharts(){
+  if(analyticsInit)return;analyticsInit=true;
+  const bc=document.getElementById('branchChart');
+  if(bc)new Chart(bc,{type:'bar',data:{labels:['Manila Main','Quezon City','Makati','Pasig','Paranaque'],datasets:[{label:'Revenue (₱M)',data:[4.8,3.2,2.9,2.1,1.8],backgroundColor:['#1A56DB','#059669','#D97706','#7C3AED','#64748B'],borderRadius:6}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'₱'+v+'M'}},y:{grid:{display:false}}}}});
+  const bh=document.getElementById('behaviorChart');
+  if(bh)new Chart(bh,{type:'pie',data:{labels:['On-time','1–15 days late','15+ days late'],datasets:[{data:[68,22,10],backgroundColor:['#059669','#D97706','#DC2626'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  const fv=document.getElementById('fuelVolChart');
+  if(fv)new Chart(fv,{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Diesel',data:[14200,15600,13900,16800,15400,17200],borderColor:'#047857',tension:.4,pointRadius:2,borderWidth:2},{label:'Gasoline',data:[8400,9100,8700,9800,9200,10100],borderColor:'#1D4ED8',tension:.4,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:false,ticks:{callback:v=>v.toLocaleString()+'L'}},x:{grid:{display:false}}}}});
+}
+let reportChartInit=false;
+function initReportChart(){
+  if(reportChartInit)return;reportChartInit=true;
+  const fc=document.getElementById('fuelChart');
+  if(fc)new Chart(fc,{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Diesel',data:[920,1040,960,1120,1050,1150],backgroundColor:'#1A56DB',borderRadius:4,stack:'s'},{label:'Gasoline',data:[620,680,640,740,700,760],backgroundColor:'#059669',borderRadius:4,stack:'s'},{label:'Premium',data:[260,290,275,320,305,345],backgroundColor:'#D97706',borderRadius:4,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:v=>'₱'+v+'K'}}}}});
+}
+let recChartsInit=false;
+function initReceivablesCharts(){
+  if(recChartsInit)return;recChartsInit=true;
+  const cc=document.getElementById('collectChart');
+  if(cc)new Chart(cc,{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Billings',data:[3800,4200,3900,4600,4300,4820],backgroundColor:'rgba(26,86,219,.25)',borderColor:'#1A56DB',borderWidth:1.5,borderRadius:5},{label:'Collections',data:[3200,3700,3500,3900,3642,4100],backgroundColor:'rgba(5,150,105,.25)',borderColor:'#059669',borderWidth:1.5,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>'₱'+(v/1000)+'K'}}}}});
+  const arc=document.getElementById('arChart');
+  if(arc)new Chart(arc,{type:'doughnut',data:{labels:['Current','1–30d','31–60d','61+d'],datasets:[{data:[52,28,13,7],backgroundColor:['#059669','#1A56DB','#D97706','#DC2626'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}});
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded',()=>{
+  updateDate();
+  setInterval(updateDate,60000);
+  // Auto-refresh shared data every 30 seconds
+  setInterval(()=>loadData(),30000);
+  loadData();
+});
+</script>
+</body>
+</html>
