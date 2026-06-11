@@ -1213,5 +1213,570 @@ document.addEventListener('DOMContentLoaded',()=>{
   loadData();
 });
 </script>
+
+  <!-- =========================================
+SECURE AUTHENTICATION SYSTEM
+STARGAS ENTERPRISE LOGIN
+========================================= -->
+
+<style>
+.login-screen{
+position:fixed;
+inset:0;
+background:linear-gradient(135deg,#081120,#102544);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:999999;
+}
+
+.login-card{
+width:400px;
+background:#fff;
+padding:40px;
+border-radius:20px;
+box-shadow:0 20px 60px rgba(0,0,0,.35);
+display:flex;
+flex-direction:column;
+gap:14px;
+animation:fadeIn .3s ease;
+}
+
+.login-logo{
+font-size:28px;
+font-weight:800;
+color:#1A56DB;
+text-align:center;
+margin-bottom:10px;
+}
+
+.login-sub{
+text-align:center;
+font-size:13px;
+color:#64748B;
+margin-bottom:10px;
+}
+
+.login-input{
+height:48px;
+border:1px solid #CBD5E1;
+border-radius:12px;
+padding:0 14px;
+font-size:14px;
+outline:none;
+transition:.2s;
+}
+
+.login-input:focus{
+border-color:#1A56DB;
+box-shadow:0 0 0 4px rgba(26,86,219,.1);
+}
+
+.login-btn{
+height:48px;
+border:none;
+background:#1A56DB;
+color:#fff;
+border-radius:12px;
+font-weight:600;
+font-size:14px;
+cursor:pointer;
+transition:.2s;
+}
+
+.login-btn:hover{
+background:#163fa8;
+}
+
+.login-error{
+font-size:12px;
+color:#DC2626;
+text-align:center;
+min-height:18px;
+}
+
+.login-footer{
+text-align:center;
+font-size:12px;
+color:#64748B;
+margin-top:8px;
+}
+
+.user-info{
+display:flex;
+align-items:center;
+gap:10px;
+padding:8px 12px;
+background:#EFF6FF;
+border-radius:10px;
+font-size:12px;
+color:#1A56DB;
+font-weight:600;
+}
+
+@keyframes fadeIn{
+from{
+opacity:0;
+transform:translateY(20px);
+}
+to{
+opacity:1;
+transform:translateY(0);
+}
+}
+</style>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+
+<div class="login-card">
+
+<div class="login-logo">
+STARGAS
+</div>
+
+<div class="login-sub">
+Secure Enterprise Payment Monitoring System
+</div>
+
+<input
+type="email"
+id="loginEmail"
+class="login-input"
+placeholder="Email Address"
+/>
+
+<input
+type="password"
+id="loginPassword"
+class="login-input"
+placeholder="Password"
+/>
+
+<button class="login-btn" onclick="loginUser()">
+🔐 Sign In Securely
+</button>
+
+<div class="login-error" id="loginError"></div>
+
+<div class="login-footer">
+Protected by Supabase Authentication
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+/* =========================================
+SUPABASE CONFIG
+========================================= */
+
+const SUPABASE_URL =
+"https://YOUR-PROJECT.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"YOUR-ANON-KEY";
+
+const supabaseClient = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_ANON_KEY,
+{
+auth:{
+persistSession:true,
+autoRefreshToken:true,
+detectSessionInUrl:true
+}
+}
+);
+
+/* =========================================
+GLOBAL USER
+========================================= */
+
+let CURRENT_USER = null;
+let CURRENT_ROLE = "viewer";
+
+/* =========================================
+LOGIN
+========================================= */
+
+async function loginUser(){
+
+const email =
+document.getElementById("loginEmail").value.trim();
+
+const password =
+document.getElementById("loginPassword").value.trim();
+
+const errorBox =
+document.getElementById("loginError");
+
+errorBox.innerHTML = "";
+
+if(!email || !password){
+errorBox.innerHTML = "Please enter email and password";
+return;
+}
+
+try{
+
+const { data, error } =
+await supabaseClient.auth.signInWithPassword({
+email,
+password
+});
+
+if(error){
+errorBox.innerHTML = error.message;
+return;
+}
+
+CURRENT_USER = data.user;
+
+await loadUserProfile();
+
+document.getElementById("loginScreen").style.display = "none";
+
+showToast(
+"Welcome back " + CURRENT_USER.email,
+"success"
+);
+
+logAudit(
+"LOGIN",
+CURRENT_USER.email + " signed in"
+);
+
+loadData();
+
+}catch(err){
+
+errorBox.innerHTML = err.message;
+
+}
+
+}
+
+/* =========================================
+CHECK SESSION
+========================================= */
+
+async function checkSession(){
+
+const {
+data:{ session }
+} = await supabaseClient.auth.getSession();
+
+if(session){
+
+CURRENT_USER = session.user;
+
+await loadUserProfile();
+
+document.getElementById("loginScreen").style.display = "none";
+
+loadData();
+
+}else{
+
+document.getElementById("loginScreen").style.display = "flex";
+
+}
+
+}
+
+/* =========================================
+LOAD USER PROFILE
+========================================= */
+
+async function loadUserProfile(){
+
+if(!CURRENT_USER) return;
+
+const { data, error } =
+await supabaseClient
+.from("users")
+.select("*")
+.eq("id", CURRENT_USER.id)
+.single();
+
+if(data){
+
+CURRENT_ROLE = data.role || "viewer";
+
+updateUserUI(data);
+
+applyRolePermissions();
+
+}
+
+}
+
+/* =========================================
+UPDATE USER UI
+========================================= */
+
+function updateUserUI(user){
+
+document.querySelectorAll(".sb-user-name")
+.forEach(el=>{
+el.innerHTML = user.full_name || CURRENT_USER.email;
+});
+
+document.querySelectorAll(".sb-user-role")
+.forEach(el=>{
+el.innerHTML = CURRENT_ROLE.toUpperCase();
+});
+
+document.querySelectorAll(".top-avatar")
+.forEach(el=>{
+el.innerHTML =
+(user.full_name || "U")
+.substring(0,2)
+.toUpperCase();
+});
+
+}
+
+/* =========================================
+ROLE SECURITY
+========================================= */
+
+function applyRolePermissions(){
+
+if(CURRENT_ROLE === "viewer"){
+
+document.querySelectorAll(".btn-primary")
+.forEach(btn=>{
+btn.style.display = "none";
+});
+
+}
+
+if(CURRENT_ROLE === "collector"){
+
+document.querySelectorAll(".btn-danger")
+.forEach(btn=>{
+btn.style.display = "none";
+});
+
+}
+
+}
+
+/* =========================================
+LOGOUT
+========================================= */
+
+async function logoutUser(){
+
+await supabaseClient.auth.signOut();
+
+location.reload();
+
+}
+
+/* =========================================
+ADD LOGOUT BUTTON
+========================================= */
+
+function injectLogoutButton(){
+
+const topbar =
+document.querySelector(".topbar-right");
+
+if(!topbar) return;
+
+const btn = document.createElement("button");
+
+btn.className = "btn btn-danger";
+
+btn.innerHTML = "🚪 Logout";
+
+btn.onclick = logoutUser;
+
+topbar.prepend(btn);
+
+}
+
+/* =========================================
+AUDIT LOGS
+========================================= */
+
+async function logAudit(action, description){
+
+try{
+
+await supabaseClient
+.from("audit_logs")
+.insert([{
+action,
+description,
+user_email: CURRENT_USER?.email || "unknown",
+created_at: new Date().toISOString()
+}]);
+
+}catch(err){
+
+console.log(err);
+
+}
+
+}
+
+/* =========================================
+SECURE SAVE PAYMENT
+========================================= */
+
+async function savePayment(){
+
+if(CURRENT_ROLE === "viewer"){
+showToast("Access denied","error");
+return;
+}
+
+const payment = {
+
+invoice_no:
+document.getElementById("pmInvoice").value,
+
+client:
+document.getElementById("pmClient").value,
+
+billing_date:
+document.getElementById("pmBilling").value,
+
+due_date:
+document.getElementById("pmDue").value,
+
+amount:
+parseFloat(document.getElementById("pmAmount").value || 0),
+
+paid:
+parseFloat(document.getElementById("pmPaid").value || 0),
+
+balance:
+parseFloat(document.getElementById("pmBalance").value || 0),
+
+status:
+document.getElementById("pmStatus").value,
+
+collector:
+document.getElementById("pmCollector").value,
+
+payment_date:
+document.getElementById("pmDate").value,
+
+remarks:
+document.getElementById("pmRemarks").value,
+
+created_by:
+CURRENT_USER.email,
+
+created_at:
+new Date().toISOString()
+
+};
+
+const { error } =
+await supabaseClient
+.from("payments")
+.insert([payment]);
+
+if(error){
+
+showToast(error.message,"error");
+
+return;
+
+}
+
+showToast(
+"Payment saved successfully",
+"success"
+);
+
+logAudit(
+"PAYMENT_CREATED",
+payment.invoice_no
+);
+
+closeModal("paymentModal");
+
+loadData();
+
+}
+
+/* =========================================
+LIVE SESSION MONITOR
+========================================= */
+
+supabaseClient.auth.onAuthStateChange(
+(event, session)=>{
+
+if(event === "SIGNED_OUT"){
+
+location.reload();
+
+}
+
+if(session){
+
+CURRENT_USER = session.user;
+
+}
+
+}
+);
+
+/* =========================================
+START APP
+========================================= */
+
+window.addEventListener("load",()=>{
+
+injectLogoutButton();
+
+checkSession();
+
+});
+
+/* =========================================
+AUTO LOGOUT AFTER 30 MINUTES
+========================================= */
+
+let inactivityTimer;
+
+function resetInactivityTimer(){
+
+clearTimeout(inactivityTimer);
+
+inactivityTimer = setTimeout(()=>{
+
+logoutUser();
+
+alert(
+"Session expired due to inactivity"
+);
+
+}, 30 * 60 * 1000);
+
+}
+
+document.addEventListener(
+"mousemove",
+resetInactivityTimer
+);
+
+document.addEventListener(
+"keypress",
+resetInactivityTimer
+);
+
+resetInactivityTimer();
+
+</script>
 </body>
 </html>
